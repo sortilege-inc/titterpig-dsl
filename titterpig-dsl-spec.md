@@ -2628,7 +2628,7 @@ CURRICULUM {
         SKILL_GROUP "Martial Skills"
         SKILL "Command"
         TECHNIQUE_GROUP "Rank 1 Kata"
-        ^"Lord Hida's Grip" [kata]
+        KATA ^"Lord Hida's Grip"
     }
 }
 
@@ -4070,7 +4070,7 @@ BASE "L5R5e_Core" {
                 SKILL "Command"
                 SKILL "Medicine"
                 TECHNIQUE_GROUP "Rank 1 Kata"
-                ^"Rushing Avalanche Style" [kata]
+                KATA ^"Rushing Avalanche Style"
             }
             RANK 6 {
                 ^"The Mountain Does Not Fall"
