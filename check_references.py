@@ -539,6 +539,11 @@ def distinct(k):
 # from two adjacent properties (`^"Category" ^"Wroth"  ^"Rating" INTEGER 3`).
 PROP_REF = re.compile(r'^[ \t]*\^"(?:[^"\\]|\\.)+"[ \t]+((?:#[A-Za-z0-9_]+[ \t]+)\^"(?:[^"\\]|\\.)+")[ \t]*$',
                       re.M)
+# From 0.6 a property whose value is a reference is written with REF, and one whose type is an
+# entity type with REF OF (§8, DECISION-17): `^"Nature" REF #hash ^"Radical"`,
+# `^"Lineage" REF OF #hash ^"Lineage"`, also inside a one-line block. The keyword marks the site,
+# so it is read wherever it stands. A REF with no hash is the validator's finding (§5d).
+REF_SITE = re.compile(r'\bREF(?:[ \t]+OF)?[ \t]+((?:#[A-Za-z0-9_]+[ \t]+)\^"(?:[^"\\]|\\.)+")')
 SITE = re.compile(r'\b(EXTENDS|LIST\s+OF|CONCERNS|OVERRIDE|MODIFY|REPRINT)\b'
                   r'[ \t]*((?:(?:#[A-Za-z0-9_]+[ \t]+)?\^"(?:[^"\\]|\\.)+"[ \t]*,?[ \t]*)+)')
 # Only APPLIES TO / CONCERNS take a BRACKETED list of references. `LIST OF [`
@@ -569,9 +574,11 @@ for f in all_files:
             b_err += 1
             print(f'  ERROR {base}:{src.count(chr(10), 0, m.start()) + 1} ALIAS FOR hash {m.group(1)} is not a declared anchor')
     for m in (list(SITE.finditer(src)) + list(SITE_LIST.finditer(src))
-              + list(PROP_REF.finditer(src)) + list(ALIAS_FOR.finditer(src))):
+              + list(PROP_REF.finditer(src)) + list(REF_SITE.finditer(src)) + list(ALIAS_FOR.finditer(src))):
         if m.re is PROP_REF:
             kw, targets = 'property', m.group(1)
+        elif m.re is REF_SITE:
+            kw, targets = 'REF', m.group(1)
         elif m.re is ALIAS_FOR:
             kw, targets = 'ALIAS FOR', m.group(1)
         else:
