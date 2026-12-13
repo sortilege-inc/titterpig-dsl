@@ -537,6 +537,9 @@ ADD_STATEMENT      <- 'ADD' _ DEF_BLOCK
 # change one it already declares (spec S13, "Changing vs. introducing a property").
 # A MODIFY body holds its own four statements, and anything a definition's body may hold
 # (§13): a PROPERTIES block that widens the target, a GUIDANCE entry, a system block.
+# DECISION-70 gives three of those their meaning in a MODIFY: GUIDANCE attaches to the
+# target, TABLE replaces the target's whole table, a child DEF adds a nested definition.
+# DECISION-71: a BARE_TYPE_CONSTRAINT replaces the target's own constraint lines whole.
 MODIFY_BODY     <- ((MODIFY_ENTRY / BODY_ENTRY) _)*
 MODIFY_ENTRY    <- SET_DESCRIPTION_ENTRY / SET_ENTRY / ADD_TO_ENTRY / REMOVE_FROM_ENTRY
                  / PROPERTIES_BLOCK / RULES_BLOCK / COMMENT

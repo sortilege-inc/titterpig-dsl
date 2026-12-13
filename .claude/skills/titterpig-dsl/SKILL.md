@@ -122,6 +122,11 @@ the directory, not re-encoded redundantly everywhere. Filenames: `<system>-<vers
 
 A stripped comment is a lost correction. Put corrections in a dedicated `*-errata-*` EXTENSION file as
 machine-readable `MODIFY` / `OVERRIDE` / `ADD`. Source files stay pristine; tooling composes the overlay.
+A `MODIFY` holds `SET`, `SET DESCRIPTION`, `PROPERTIES`, `RULES`, system blocks, and (spec §13, DECISION-70)
+`GUIDANCE` (attaches to the target), `TABLE` (replaces the target's own table whole) and a child `DEF` under a
+new hash (added, nested), and a bare constraint line (DECISION-71: replaces the target's own constraint lines
+whole). To change a nested DEF, `MODIFY` it by its own hash. The synthesist refuses a merge
+on anything else in a `MODIFY`.
 
 ## FIAT — deliberate, reasoned exceptions
 

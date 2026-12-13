@@ -224,6 +224,14 @@ Changes made since v0.5, listed as they are decided. **Not all are additive.**
     holds no control character: each is a **warning** in a file that declares a `SPEC_VERSION`
     below 0.6, or none, and an **error** from 0.6. A name with no letter and no digit is a
     **warning** at every version.
+57. **Guidance, a table and a nested definition in a `MODIFY`** *(§13, DECISION-70)* — a
+    `GUIDANCE` block in a `MODIFY` attaches its entries to the target. A `TABLE` replaces the
+    target's whole table. A child `DEF` under a new hash adds a definition nested in the target.
+    A composing tool applies every statement in a `MODIFY` or refuses the composition; it never
+    drops one.
+58. **A constraint in a `MODIFY`** *(§9, §13, DECISION-71)* — a bare constraint line in a
+    `MODIFY` (`ENUM [ … ]`, `MIN 1 MAX 6`) replaces the target's own bare constraint whole. The
+    target must hold one: a `MODIFY` whose target holds none is an **error**.
 
 ### v0.5 — five new constructs, and one rule tightened
 
@@ -1087,6 +1095,27 @@ stay valid.
   all three"). An empty name and a control character in a name are each a warning below 0.6
   and an error from 0.6. A name with no letter and no digit is a warning at every version and
   never an error, since a book can print one.
+- **DECISION-70 — Guidance, a table and a nested definition in a `MODIFY`** *(resolved, v0.6,
+  2026-12-13)* (§13): §13 listed six statements for a `MODIFY` body, while the grammar let the
+  body hold anything a definition's body may hold. Three forms in the second set had no
+  meaning, every gate passed them, and the synthesist lost them while counting the `MODIFY` as
+  applied. 648 `GUIDANCE` blocks sit in `MODIFY`s in the arm5e, armdef, eclipsephase1e, l5r5e
+  and vtm5e corpora, and 583 of those `MODIFY`s hold nothing else: their 815 errata entries
+  reached no compiled corpus. vtm5e's errata adds its corrected Blood Potency table as a child
+  `DEF`, which was dropped. No corpus writes a `TABLE` in a `MODIFY`; the synthesist merged one
+  row by row on a key every `AT` row shares, so each row overwrote the first. The owner ruled
+  all three defined ("Yes, define all three"): guidance attaches to the target, a table
+  replaces the target's table whole, and a child `DEF` adds a nested definition under a new
+  hash. A `TABLE` in a `MODIFY` whose target holds no table is an **error** at every version. A
+  composing tool applies every statement in a `MODIFY` or refuses the composition.
+- **DECISION-71 — A constraint in a `MODIFY`** *(resolved, v0.6, 2026-12-13)* (§9, §13): the
+  refusal DECISION-70 put in the synthesist stopped l5r5e's merge on one more form with no meaning.
+  Path of Waves widens the School Role roles with `ENUM [ … "Sage" ]` in a `MODIFY` of School Role,
+  a definition that is itself a value (§9). The statement had been dropped, so the compiled corpus
+  listed six roles and no Sage while five sourcebooks write Sage schools. The owner ruled it
+  defined ("Yes, define it"): the bare constraint lines in a `MODIFY` replace the target's own,
+  all of them, as a `TABLE` replaces a table. A target with no bare constraint of its own is an
+  **error** at every version; a property of the target is changed with `SET`.
 
 
 ## 1. Overview & Design Principles
@@ -2838,8 +2867,15 @@ Within a `MODIFY` block:
 - `SET DESCRIPTION "…"` — replace the target's whole `DESCRIPTION` *(v0.5 addendum)*
 - `PROPERTIES { … }` — **introduce** properties the target does not have
 - `RULES { … }` — replace individual rules (below)
+- `GUIDANCE { … }` — attach guidance entries to the target *(v0.6, DECISION-70; below)*
+- `TABLE { … }` — replace the target's whole table *(v0.6, DECISION-70; below)*
+- a child `DEF` — add a definition nested in the target *(v0.6, DECISION-70; below)*
+- a bare constraint (§9) — replace the target's own constraint *(v0.6, DECISION-71; below)*
 
 `ADD_TO` and `REMOVE_FROM` read as before, and the validator warns wherever either is written.
+
+A tool that composes files applies every statement in a `MODIFY`, or refuses the composition
+with an error that names the statement. It never drops one.
 
 ### Variant printings — `SET DESCRIPTION` *(v0.5 addendum, DECISION-14)*
 
@@ -2906,6 +2942,50 @@ The replacement is the entire rule, as `SET DESCRIPTION` replaces an entire desc
 Before 0.6 this section showed one line, `#hash MODIFY: label NOW REFERENCES #hash ^"Table"`,
 and defined no part of it. That form is a **warning** in a file that declares a `SPEC_VERSION`
 below 0.6, or none, and an **error** in one that declares 0.6 or later.
+
+### Guidance, a table, and a nested definition *(v0.6, DECISION-70)*
+
+**`GUIDANCE`.** A `GUIDANCE` block in a `MODIFY` attaches its entries to the target. They read the same
+as entries written in the target's body (§22). An entry's `CONCERNS` is optional and then means the
+target. An entry under a hash the target's guidance already holds replaces that entry; any
+other entry is added. Errata usually carry their prose this way, beside the statements that
+make the change.
+
+**`TABLE`.** A `TABLE` in a `MODIFY` replaces the target's whole `TABLE`: its `AXIS`, `COLUMNS`
+and every `AT` row. Rows are never merged one by one; an erratum prints the corrected table
+whole, and the `MODIFY` carries it whole, as `SET DESCRIPTION` carries a whole description. The
+target must hold a `TABLE` of its own (§5e); `EXTENDS` passes properties and rules down, never
+a table. A `TABLE` in a `MODIFY` whose target holds none is an **error**. vtm5e's errata replaces the Blood Potency chart this way:
+
+```
+MODIFY #vZQjEcMZw8tas7c2vYUnXmV ^"Blood Potency Chart" {
+    TABLE {
+        AXIS ^"blood potency" 0-10
+        AT [ 0 ] { ^"blood surge" "Add 1 die"  ^"bane severity" "0" }
+        AT [ 1 ] { ^"blood surge" "Add 2 die"  ^"bane severity" "2" }
+        # … every row, whole
+    }
+}
+```
+
+**A child `DEF`.** A `DEF` in a `MODIFY` adds a definition nested in the target, under a hash
+no definition in the corpus holds. A child `DEF` that restates a hash already defined is a
+duplicate anchor (§5), an **error**. To change a nested definition, write a `MODIFY` of that
+definition by its own hash.
+
+**A constraint.** A bare constraint line in a `MODIFY` (§9) replaces the target's own bare
+constraint lines, all of them, with the `MODIFY`'s. The target must be a definition that is
+itself a value and holds a bare constraint of its own; a `MODIFY` whose target holds none is an
+**error**. A property of the target is changed with `SET`. l5r5e's Path of Waves adds the Sage
+role this way, restating the list whole:
+
+```
+MODIFY #L5R260aB2cD4eF6gH8iJ0k ^"School Role" {
+    ENUM ["Bushi", "Courtier", "Artisan", "Shugenja", "Monk", "Shinobi", "Sage"]
+}
+```
+
+A `MODIFY` that writes `MAX 6` alone on a target written `MIN 1 MAX 5` leaves it with no `MIN`.
 
 ### Errata & Corrections *(v0.4)*
 

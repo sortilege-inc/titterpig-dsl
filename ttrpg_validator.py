@@ -1043,6 +1043,21 @@ def parse_properties_block(toks, k):
     return out
 
 
+# The keywords that open a bare constraint line in a DEF body (§9): the definition is itself a value.
+BARE_CONSTRAINT_KW = ('ENUM', 'INTEGER', 'STRING', 'BOOLEAN', 'MIN', 'MAX', 'DEFAULT', 'REQUIRED', 'FIXED')
+
+
+def is_bare_constraint(toks, j):
+    """toks[j] opens a bare constraint line (§9): a constraint keyword first on its line, not the
+    continuation of a statement on the line above that names a property (`SET ^"P"` / `^"P"`)."""
+    t = toks[j]
+    if t.kind != 'ID' or t.val not in BARE_CONSTRAINT_KW:
+        return False
+    if j > 0 and toks[j - 1].line == t.line:
+        return False
+    return not (j > 0 and toks[j - 1].kind == 'CARET')
+
+
 def scan_modify_body(toks, lb):
     """toks[lb] is a MODIFY block's '{'. Collect the SET / ADD_TO / REMOVE_FROM
     operations at the block's own level. A `PROPERTIES { }` inside the block is not an
@@ -1057,6 +1072,13 @@ def scan_modify_body(toks, lb):
             depth -= 1
             if depth == 0:
                 break
+        elif depth == 1 and is_bare_constraint(toks, j):
+            # v0.6, DECISION-71: replaces the target's own bare constraint (§9) whole.
+            ops.append({'op': 'CONSTRAINT', 'line': t.line})
+        elif depth == 1 and t.kind == 'ID' and t.val == 'TABLE' \
+                and j + 1 < len(toks) and toks[j + 1].kind == 'LBRACE':
+            # v0.6, DECISION-70: replaces the target's whole table; the target must hold one.
+            ops.append({'op': 'TABLE', 'line': t.line})
         elif depth == 1 and t.kind == 'ID' and t.val == 'SET' \
                 and j + 1 < len(toks) and toks[j + 1].kind == 'ID' \
                 and toks[j + 1].val == 'DESCRIPTION':
@@ -1553,6 +1575,8 @@ def analyze_file(fname, text, findings):
                                          # a later step names the result by it, so it is not a ref
     next_lbrace_is_modify = False
     tables = []                          # TABLE { AXIS … AT … } blocks  (§5e, DECISION-21)
+    table_sites = []                     # every TABLE block: (owner, directly in a MODIFY?, line)
+    constraint_sites = []                # every bare constraint line (§9): (owner, in a MODIFY?, line)
     block_names = {}                     # names of named blocks in this file: local labels  (§20)
     block_anchors = {}                   # hash -> {name} for each hashed named block  (§20)
     block_anchor_lines = {}              # hash -> [(name, line)]
@@ -1741,6 +1765,9 @@ def analyze_file(fname, text, findings):
         if t.kind != 'ID':
             continue
         w = t.val
+        if frames and frames[-1].get('is_def') and is_bare_constraint(toks, idx):
+            # a bare constraint at a definition's own level, or directly in a MODIFY (DECISION-71)
+            constraint_sites.append((cur_def(), bool(frames[-1].get('is_modify')), t.line))
         if w in ('BASE', 'EXTENSION'):
             if idx + 1 < len(toks) and toks[idx + 1].kind == 'STR':
                 file_ids.append(toks[idx + 1].val)
@@ -2118,6 +2145,9 @@ def analyze_file(fname, text, findings):
             # TABLE { AXIS … AT [ … ] { … } … }  /  TABLE { AXIS ^"X" OF ^"Type"  COLUMNS [ … ] }
             # (v0.6, DECISION-21, §5e). A TABLE block with no AXIS in a file below 0.6 is the
             # older system-defined block (COLUMNS / ROW grids, string pairs) and is left alone.
+            # A TABLE standing directly in a MODIFY replaces its target's table (§13,
+            # DECISION-70); modification_pass checks the target holds one.
+            table_sites.append((cur_def(), bool(frames and frames[-1].get('is_modify')), t.line))
             end, depth = idx + 1, 0
             while end < len(toks):
                 if toks[end].kind == 'LBRACE':
@@ -2838,7 +2868,7 @@ def analyze_file(fname, text, findings):
         'def_props': def_props, 'def_extends': def_extends, 'mods': mods, 'adds': adds,
         'reprints': reprints, 'aliases': aliases, 'alias_hashes': alias_hashes,
         'chooses': chooses, 'ref_values': ref_values,
-        'rolls': rolls, 'tables': tables, 'containers': containers, 'froms': froms,
+        'rolls': rolls, 'tables': tables, 'table_sites': table_sites, 'constraint_sites': constraint_sites, 'containers': containers, 'froms': froms,
         'block_types': block_types, 'block_names': block_names, 'block_anchors': block_anchors,
         'block_anchor_lines': block_anchor_lines, 'anchor_names': anchor_names, 'origins': origins,
         'vdefs': vdefs, 'bound': bound, 'spec_version': spec_version,
@@ -4388,6 +4418,16 @@ def modification_pass(files_data, findings):
         for parent in parents:
             children.setdefault(parent, []).append(child)
 
+    # every definition that holds a bare constraint of its own (§9, DECISION-71)
+    constraint_owners = {owner for d in files_data if d.get('kind') == 'ttrpg'
+                         for owner, in_modify, _ln in d.get('constraint_sites', [])
+                         if owner and not in_modify}
+    # every definition that holds a TABLE of its own, not one a MODIFY brings (DECISION-70).
+    # Own only: EXTENDS passes PROPERTIES and RULES down, never a table.
+    table_owners = {owner for d in files_data if d.get('kind') == 'ttrpg'
+                    for owner, in_modify, _ln in d.get('table_sites', []) if owner and not in_modify}
+
+
     for d in files_data:
         if d.get('kind') != 'ttrpg':
             continue
@@ -4397,6 +4437,21 @@ def modification_pass(files_data, findings):
                 continue        # unresolvable target: already reported, once, as a ref
             for op in m['ops']:
                 if is_waived(op['line'], d):
+                    continue
+                if op['op'] == 'CONSTRAINT':
+                    if tgt not in constraint_owners:
+                        findings.append(Finding(
+                            d['file'], 'coherence', 'error', op['line'],
+                            "a constraint in a MODIFY replaces the target's own (§9), and ^\"%s\" "
+                            "holds none; a property of the target is changed with SET (§13, "
+                            "DECISION-71)" % tgt))
+                    continue
+                if op['op'] == 'TABLE':
+                    if tgt not in table_owners:
+                        findings.append(Finding(
+                            d['file'], 'coherence', 'error', op['line'],
+                            "a TABLE in a MODIFY replaces the target's table, and ^\"%s\" holds "
+                            "none of its own (§13, DECISION-70)" % tgt))
                     continue
                 if op['op'] == 'SET DESCRIPTION':
                     if not op['ok']:

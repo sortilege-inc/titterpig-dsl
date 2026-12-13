@@ -1,0 +1,42 @@
+BASE "Modify_Core" {
+    NAME "DECISION-70 fixture — what a MODIFY may change: guidance, a table, a nested definition"
+    SPEC_VERSION "0.6"
+    EDITION "demo"
+    VERSION "1.0"
+    RELEASE_DATE "2026-12-13"
+
+    #ModTableTypeA1b2C3d4E5f6G ^"Chart" DEF {
+        DESCRIPTION "A grid printed in the book."
+    }
+
+    #ModBloodChartH7j8K9l0M1n2 ^"Potency Chart" DEF {
+        EXTENDS #ModTableTypeA1b2C3d4E5f6G ^"Chart"
+        TABLE {
+            AXIS ^"potency" 0-2
+            AT [ 0 ] { ^"surge" "None" }
+            AT [ 1 ] { ^"surge" "Add 1 die" }
+            AT [ 2 ] { ^"surge" "Add 1 die" }
+        }
+    }
+
+    # two definitions that are themselves values (§9)
+    #ModRoleF1g2H3j4K5l6M7n8 ^"Role" DEF {
+        ENUM ["Bushi", "Courtier", "Shugenja"]
+    }
+    #ModRankP9q8R7s6T5u4V3w2 ^"Rank" DEF {
+        MIN 1 MAX 5
+    }
+
+    #ModPotencyP3q4R5s6T7u8V9 ^"Potency" DEF {
+        DESCRIPTION "The strength of the blood."
+        #ModPotencyOneW1x2Y3z4A5b ^"Potency 1" DEF {
+            DESCRIPTION "A true vampire, barely."
+        }
+        GUIDANCE {
+            ENTRY ^"potency-sidebar" #ModSidebarC6d7E8f9G0h1J {
+                TOPICS [ "sidebar" ]
+                TEXT "Most characters start at 1."
+            }
+        }
+    }
+}

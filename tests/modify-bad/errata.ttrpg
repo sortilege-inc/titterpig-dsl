@@ -1,0 +1,33 @@
+# Intentionally broken DECISION-70 and DECISION-71 forms. Expected: 3 error(s), 0 warning(s).
+#   ERROR  a TABLE in a MODIFY whose target holds no table
+#   ERROR  a child DEF in a MODIFY that restates a hash already defined (duplicate anchor)
+#   ERROR  a bare constraint in a MODIFY whose target holds none of its own
+EXTENSION "Modify_Errata_Broken" {
+    NAME "DECISION-70 fixture — broken errata layer"
+    SPEC_VERSION "0.6"
+    EDITION "demo"
+    VERSION "1.0"
+    RELEASE_DATE "2026-12-13"
+    DEPENDS_ON "Modify_Core"
+
+    # ^"Potency" holds no TABLE: there is nothing for this one to replace
+    MODIFY #ModPotencyP3q4R5s6T7u8V9 ^"Potency" {
+        TABLE {
+            AXIS ^"potency" 0-1
+            AT [ 0 ] { ^"surge" "None" }
+            AT [ 1 ] { ^"surge" "Add 1 die" }
+        }
+    }
+
+    # restating a nested DEF's hash inside its parent's MODIFY: change it by its own hash instead
+    MODIFY #ModPotencyP3q4R5s6T7u8V9 ^"Potency" {
+        #ModPotencyOneW1x2Y3z4A5b ^"Potency 1" DEF {
+            DESCRIPTION "A true vampire, though only barely so."
+        }
+    }
+
+    # ^"Potency" is not a value: it holds no constraint for this one to replace
+    MODIFY #ModPotencyP3q4R5s6T7u8V9 ^"Potency" {
+        ENUM ["Thin", "Thick"]
+    }
+}
