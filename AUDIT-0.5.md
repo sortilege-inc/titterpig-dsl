@@ -4259,6 +4259,33 @@ DECISION-69 reports three kinds of name. The corpora hold 29, each a warning tod
 - **Tables: what is not covered** (§5e). Column headings in more than one tier; footnote marks on
   a cell (57 of the corpora's string grids carry them); whether every point of an axis has a cell,
   which the validator does not check; a result given as a bare value in place of a block.
+- **Kinds of paragraph** (§5, §22). Owner, 2026-12-15, raised from DIE: should the spec name kinds
+  of set-off text (read-aloud, a worked example, a content warning, credits, a designer's note), or
+  leave each corpus to type its own? Today the same thing is written five ways. Read-aloud text: a
+  `READ_ALOUD { TEXT "…" }` block in curseborne, teeth and dnd5e-3rdparty (56); a corpus type
+  `^"Read-Aloud"` in coyotecrow, die and followmedown (349); `^"Read Aloud"` in dnd5e-3rdparty and
+  lovecraftesque (279). Worked examples: a guidance `ENTRY` with `TOPICS [ "Example" ]` in five
+  corpora (214, the form DECISION-63 gives a kind), and the string "Example" as a type, kind or name
+  in 25. DIE's barred asides are a corpus type `^"Aside"` with `^"Kind"` Example, Read-Aloud, Credits
+  or Aside (129). Questions: is a paragraph's kind the spec's (a closed list, or a small core list a
+  system may extend through its `.system` file, DECISION-62), or the system's alone, as DECISION-58
+  left checks and rewards? Does read-aloud belong in `GUIDANCE` (it is text for the table, not for
+  the GM), in its own block, or as a DEF type? Where it sits between paragraphs of a `DESCRIPTION`,
+  is `^"After Paragraph"` (DIE, Arkham, Fifth Season) the form, or should a `DESCRIPTION` hold
+  typed paragraphs? Nothing in the spec says, and no gate compares the five forms.
+- **Graphs** (§5, §16, §25). Owner, 2026-12-15, raised from DIE ("node and vertice maps or similar.
+  We may need to define a new primitive"). DIE's 13 advancement maps are written with forms the
+  spec already has: each region a DEF, its `^"Neighbours"` a `LIST OF` references to the regions it
+  shares a side with, one property per node, every edge written at both ends. Other graphs in the
+  corpora: the Children of Fear campaign's `FLOW` with `NODES` and `EDGES` (the to-do above, §16;
+  callofcthulhu7e and dnd5e-3rdparty, 8 blocks), a `^"Connections"` property in 8 corpora (123,
+  not compared: places, factions, relationships), and the `.codex` edge, which carries a predicate
+  and a source (§25). Questions: is a graph a spec primitive (a `GRAPH` block, or `NODES`/`EDGES`
+  generalised from `FLOW`), or a convention over DEFs and references? Is an edge written once or at
+  both ends, and does it carry a kind (shares a side, leads to, unlocks) or properties of its own? Does
+  the validator check that an edge written at both ends agrees? DIE checks it in its own gate
+  (`check_sets.py`), and the reference gate does not see a wrong hash in its neighbour lists; the
+  validator does.
 
 ### Known gaps left by this change
 
