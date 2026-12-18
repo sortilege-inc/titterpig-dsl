@@ -6,6 +6,7 @@ BASE "Sites_Bad_Core" {
     RELEASE_DATE "2026-11-13"
 
     #   ttrpg_validator.py tests/sites-bad           7 errors, 2 warnings
+    #   check_references.py tests/sites-bad          2 errors (F2, F3: read from 2026-12-17, a property list of references)
 
     #SibVirtueK2vQ9wN3cL7pA5 ^"Virtue" DEF { }
     #SibSightH4mK8wQ2xN6vB1t ^"Second Sight" DEF { EXTENDS #SibVirtueK2vQ9wN3cL7pA5 ^"Virtue" }

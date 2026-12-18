@@ -1,0 +1,20 @@
+BASE "Depth_Bad_Core" {
+    NAME "References at any depth: two wrong references the reference gates read only from 2026-12-17 (§5d)"
+    SPEC_VERSION "0.6"
+    EDITION "demo"
+    VERSION "1.0"
+    RELEASE_DATE "2026-12-17"
+
+    #   check_references.py tests/depth-bad          6 sites, 2 errors: a hash no DEF has (inside the unnamed DEF), another name's hash (in the list)
+
+    #DepDisciplineQ7wK2mN9xB4 ^"Discipline" DEF { }
+    #DepAuspexH3vL8cT1yR6pZ2k ^"Auspex" DEF { EXTENDS #DepDisciplineQ7wK2mN9xB4 ^"Discipline" }
+    #DepDominateN5bJ9xW2qM7cF ^"Dominate" DEF { EXTENDS #DepDisciplineQ7wK2mN9xB4 ^"Discipline" }
+
+    #DepSheetT4kP8yH1nG6vC3wQ ^"Kindred Sheet" DEF {
+        PROPERTIES {
+            ^"Disciplines" [DEF { ^"Discipline" #DepNoSuchAnchorAAAAAAAA ^"Auspex"  ^"Dots" 1 }, DEF { ^"Discipline" #DepDominateN5bJ9xW2qM7cF ^"Dominate"  ^"Dots" 2 }]
+            ^"Favoured" [#DepAuspexH3vL8cT1yR6pZ2k ^"Auspex", #DepAuspexH3vL8cT1yR6pZ2k ^"Dominate"]
+        }
+    }
+}

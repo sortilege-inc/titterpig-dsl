@@ -537,8 +537,14 @@ def distinct(k):
 # which is how root's ^"Paladin" and ^"Luminary" resolved to nothing in silence.
 # The hash is required: a hashless `^"Prop" ^"Target"` cannot be told apart
 # from two adjacent properties (`^"Category" ^"Wroth"  ^"Rating" INTEGER 3`).
-PROP_REF = re.compile(r'^[ \t]*\^"(?:[^"\\]|\\.)+"[ \t]+((?:#[A-Za-z0-9_]+[ \t]+)\^"(?:[^"\\]|\\.)+")[ \t]*$',
-                      re.M)
+# Read wherever it stands, not only as a line of its own: a property inside a one-line DEF -- a list's unnamed record,
+# `^"Disciplines" [DEF { ^"Discipline" #hash ^"Auspex"  ^"Dots" 1 }]` -- is the same site, and read only as a whole
+# line it went unchecked (draw-steel's encounter groups 2026-12-04, W5's Kindred sheets 2026-12-17: a planted wrong
+# hash passed). Not when the target is followed by DEF: `^"…" #hash ^"Name" DEF {` would be a declaration.
+PROP_REF = re.compile(r'\^"(?:[^"\\]|\\.)+"[ \t]+((?:#[A-Za-z0-9_]+[ \t]+)\^"(?:[^"\\]|\\.)+")(?!\s*DEF\b)')
+# A property whose value is a bracketed list of references, every item hashed: `^"Advantage" [#hash ^"Haven"]`.
+# Only a bracket that holds nothing but references; `[DEF { … }]` and a list of values are not sites.
+PROP_LIST = re.compile(r'\^"(?:[^"\\]|\\.)+"[ \t]*\[[ \t]*((?:#[A-Za-z0-9_]+[ \t]+\^"(?:[^"\\]|\\.)+"[ \t]*,?[ \t]*)+)\]')
 # From 0.6 a property whose value is a reference is written with REF, and one whose type is an
 # entity type with REF OF (§8, DECISION-17): `^"Nature" REF #hash ^"Radical"`,
 # `^"Lineage" REF OF #hash ^"Lineage"`, also inside a one-line block. The keyword marks the site,
@@ -573,9 +579,18 @@ for f in all_files:
         if m.group(1) not in anchor_name:
             b_err += 1
             print(f'  ERROR {base}:{src.count(chr(10), 0, m.start()) + 1} ALIAS FOR hash {m.group(1)} is not a declared anchor')
-    for m in (list(SITE.finditer(src)) + list(SITE_LIST.finditer(src))
-              + list(PROP_REF.finditer(src)) + list(REF_SITE.finditer(src)) + list(ALIAS_FOR.finditer(src))):
-        if m.re is PROP_REF:
+    keyed = list(SITE.finditer(src)) + list(SITE_LIST.finditer(src)) + list(REF_SITE.finditer(src)) \
+        + list(ALIAS_FOR.finditer(src))
+    # a property site is read only where no keyed site already holds its text (an EXTENDS of two targets, a REF),
+    # and a single-target match only outside a list of references (each item is the list's)
+    taken = [(m.start(), m.end()) for m in keyed]
+    # (tested on the items, not the whole match: in `LIST OF #hash ^"Type" [ … ]` the keyed LIST OF site holds the
+    # type's name, which the pattern also takes as the property before the bracket; the items are still the list's)
+    lists = [m for m in PROP_LIST.finditer(src) if not any(a < m.end(1) and m.start(1) < b for a, b in taken)]
+    taken += [(m.start(1), m.end(1)) for m in lists]
+    props = [m for m in PROP_REF.finditer(src) if not any(a < m.end(1) and m.start(1) < b for a, b in taken)]
+    for m in keyed + lists + props:
+        if m.re is PROP_REF or m.re is PROP_LIST:
             kw, targets = 'property', m.group(1)
         elif m.re is REF_SITE:
             kw, targets = 'REF', m.group(1)

@@ -1,0 +1,20 @@
+BASE "Depth_Good_Core" {
+    NAME "References at any depth: a property inside a list's unnamed DEF, and a property whose value is a list of references (§5d)"
+    SPEC_VERSION "0.6"
+    EDITION "demo"
+    VERSION "1.0"
+    RELEASE_DATE "2026-12-17"
+
+    #   check_references.py tests/depth-good         6 sites, 0 errors
+
+    #DepDisciplineQ7wK2mN9xB4 ^"Discipline" DEF { }
+    #DepAuspexH3vL8cT1yR6pZ2k ^"Auspex" DEF { EXTENDS #DepDisciplineQ7wK2mN9xB4 ^"Discipline" }
+    #DepDominateN5bJ9xW2qM7cF ^"Dominate" DEF { EXTENDS #DepDisciplineQ7wK2mN9xB4 ^"Discipline" }
+
+    #DepSheetT4kP8yH1nG6vC3wQ ^"Kindred Sheet" DEF {
+        PROPERTIES {
+            ^"Disciplines" [DEF { ^"Discipline" #DepAuspexH3vL8cT1yR6pZ2k ^"Auspex"  ^"Dots" 1 }, DEF { ^"Discipline" #DepDominateN5bJ9xW2qM7cF ^"Dominate"  ^"Dots" 2 }]
+            ^"Favoured" [#DepAuspexH3vL8cT1yR6pZ2k ^"Auspex", #DepDominateN5bJ9xW2qM7cF ^"Dominate"]
+        }
+    }
+}
